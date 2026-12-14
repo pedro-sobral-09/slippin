@@ -2,8 +2,8 @@ import cors from "cors";
 import dotenv from "dotenv";
 import express, { type Express } from "express";
 import helmet from "helmet";
+import { router } from "./features/routes.js";
 import { errorHandler } from "./shared/middlewares/error-handler.js";
-import { router } from "./routes.js";
 import { requestLogger } from "./shared/middlewares/request-logger.js";
 
 dotenv.config();
