@@ -1,6 +1,4 @@
 import swaggerJsdoc from "swagger-jsdoc";
-import { format } from "winston";
-import { minLength } from "zod";
 
 const options: swaggerJsdoc.Options = {
 	definition: {
@@ -44,8 +42,12 @@ const options: swaggerJsdoc.Options = {
 				Error: {
 					type: "object",
 					properties: {
-						message: {
-							type: "string",
+						error: {
+							type: "object",
+							properties: {
+								message: { type: "string" },
+								details: {},
+							},
 						},
 					},
 				},

@@ -2,7 +2,7 @@ import type { ErrorRequestHandler } from "express";
 import { AppError } from "../errors/app-error.js";
 import logger from "../lib/logger.js";
 
-export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
+export const errorHandler: ErrorRequestHandler = (err, _req, res, next) => {
 	if (res.headersSent) {
 		return next(err);
 	}
@@ -12,6 +12,7 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
 		return res.status(err.statusCode).json({
 			error: {
 				message: err.message,
+				details: err?.details,
 			},
 		});
 	}

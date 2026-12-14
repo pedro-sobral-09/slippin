@@ -1,11 +1,33 @@
-import { and, db } from "db";
+import { and, type db } from "db";
+import { ConflictError } from "../../shared/errors/conflict-error.js";
 import type { registerInput } from "../auth/auth.schema.js";
 import type { User } from "./users.types.js";
 
 type Database = typeof db;
-type DbUser = NonNullable<
-	Awaited<ReturnType<Database["orm"]["public"]["User"]["create"]>>
->;
+
+function isUniqueConstraintError(err: unknown): boolean {
+	if (!err || typeof err !== "object") {
+		return false;
+	}
+
+	const error = err as { code?: unknown; cause?: unknown };
+
+	// PostgreSQL unique_violation
+	if (error.code === "23505") {
+		return true;
+	}
+
+	// Prisma classic unique constraint
+	if (error.code === "P2002") {
+		return true;
+	}
+
+	if ("cause" in error) {
+		return isUniqueConstraintError(error.cause);
+	}
+
+	return false;
+}
 
 export interface UserRepositoryInterface {
 	registerUser(input: registerInput): Promise<User | undefined>;
@@ -15,33 +37,20 @@ export interface UserRepositoryInterface {
 export class PrismaUserRepository implements UserRepositoryInterface {
 	constructor(private db: Database) {}
 
-	private toUser(user: DbUser): User {
-		return {
-			id: user.id,
-			name: user.name,
-			email: user.email,
-			role: user.role,
-			sellerStatus: user.sellerStatus,
-			createdAt: new Date(user.createdAt.epochMilliseconds),
-			updatedAt: new Date(user.updatedAt.epochMilliseconds),
-			deletedAt: user.deletedAt
-				? new Date(user.deletedAt.epochMilliseconds)
-				: null,
-		};
-	}
-
 	registerUser = async (input: registerInput): Promise<User | undefined> => {
-		const user = await this.db.orm.public.User.create({
-			email: input.email,
-			name: input.name,
-			password: input.password,
-		});
+		try {
+			return await this.db.orm.public.User.create({
+				email: input.email,
+				name: input.name,
+				password: input.password,
+			});
+		} catch (err) {
+			if (isUniqueConstraintError(err)) {
+				throw new ConflictError("A user with this email already exists");
+			}
 
-		if (!user) {
-			return undefined;
+			throw err;
 		}
-
-		return this.toUser(user);
 	};
 
 	getByEmail = async (email: string): Promise<User | undefined> => {
@@ -53,6 +62,6 @@ export class PrismaUserRepository implements UserRepositoryInterface {
 			return undefined;
 		}
 
-		return this.toUser(user);
+		return user;
 	};
 }

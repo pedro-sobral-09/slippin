@@ -1,6 +1,7 @@
 import jwt from "jsonwebtoken";
 import { z } from "zod";
 import { AppError } from "../errors/app-error.js";
+import { UnauthorizedError } from "../errors/unauthorized-error.js";
 
 const payloadSchema = z.object({
 	sub: z.string(),
@@ -24,11 +25,22 @@ export function generateAccessToken(payload: Payload): string {
 }
 
 export function validateToken(token: string): Payload {
-	const decoded = jwt.verify(token, getJwtSecret());
+	let decoded: string | jwt.JwtPayload;
+
+	try {
+		decoded = jwt.verify(token, getJwtSecret());
+	} catch (err) {
+		if (err instanceof jwt.TokenExpiredError) {
+			throw new UnauthorizedError("Token expired");
+		}
+
+		throw new UnauthorizedError("Invalid token");
+	}
+
 	const result = payloadSchema.safeParse(decoded);
 
 	if (!result.success) {
-		throw new AppError("Invalid token payload", 401);
+		throw new UnauthorizedError("Invalid token payload");
 	}
 
 	return result.data;
