@@ -1,8 +1,8 @@
 import { Router } from "express";
+import { authLimiter } from "../../shared/middlewares/rate-limit.js";
 import { validateBody } from "../../shared/middlewares/validate-body.js";
 import { authController } from "./auth.factory.js";
 import { registerSchema } from "./auth.schema.js";
-import { authLimiter } from "../../shared/middlewares/rate-limit.js";
 
 const authRouter = Router();
 authRouter.use(authLimiter);
